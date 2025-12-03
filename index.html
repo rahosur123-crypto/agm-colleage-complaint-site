@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Complaint Hub — AGM College of Engineering & Technology</title>
+  <meta name="description" content="AGM College of Engineering & Technology — Complaint Hub (static demo)." />
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar" role="banner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">🛠️</div>
+        <div>
+          <div class="title">Complaint Hub</div>
+          <div class="subtitle">AGM College of Engineering & Technology</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input id="searchInput" class="search" placeholder="Search title, description, tags..." aria-label="Search complaints">
+        <select id="sortSelect" class="select" aria-label="Sort complaints">
+          <option value="new">Newest</option>
+          <option value="priority">Priority</option>
+          <option value="old">Oldest</option>
+        </select>
+        <button id="addBtn" class="btn primary" title="Create new complaint">+ New</button>
+        <button id="exportJSON" class="btn ghost" title="Export full JSON backup">Export JSON</button>
+      </div>
+    </header>
+
+    <main class="main" role="main">
+      <section class="hero">
+        <h1>Make student voices count</h1>
+        <p class="lead">Submit complaints, receive a tracking ID, track progress and get transparent updates. Static demo for <strong>AGM College of Engineering & Technology</strong>.</p>
+      </section>
+
+      <section class="layout">
+        <aside class="sidebar" aria-label="Sidebar controls">
+          <div class="panel">
+            <h4>Filters</h4>
+            <label>Category
+              <select id="categoryFilter" class="select">
+                <option value="">All</option>
+                <option>Facility</option>
+                <option>Exam</option>
+                <option>Library</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label>Status
+              <select id="statusFilter" class="select">
+                <option value="">All</option>
+                <option>Open</option>
+                <option>Under Review</option>
+                <option>Resolved</option>
+                <option>Closed</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="panel">
+            <h4>Backup & CSV</h4>
+            <div class="gap">
+              <button id="exportCsv" class="btn ghost">Export CSV</button>
+              <button id="importCsvBtn" class="btn ghost">Import CSV</button>
+              <input id="csvInput" type="file" accept=".csv" style="display:none">
+              <button id="clearAll" class="btn ghost danger">Clear All (local)</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h4>Admin (demo)</h4>
+            <input id="adminPass" placeholder="Password" type="password" />
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="adminUnlock" class="btn primary">Unlock</button>
+              <button id="adminLock" class="btn ghost" style="display:none">Lock</button>
+            </div>
+            <div class="small muted" style="margin-top:8px">Demo admin password: <code>agmadmin</code></div>
+          </div>
+        </aside>
+
+        <section class="content">
+          <div class="top-row">
+            <div class="stats" aria-hidden="true">
+              <div class="stat">
+                <div class="num" id="statTotal">0</div>
+                <div class="label">Total</div>
+              </div>
+              <div class="stat">
+                <div class="num" id="statOpen">0</div>
+                <div class="label">Open</div>
+              </div>
+              <div class="stat">
+                <div class="num" id="statReview">0</div>
+                <div class="label">Under Review</div>
+              </div>
+              <div class="stat">
+                <div class="num" id="statResolved">0</div>
+                <div class="label">Resolved</div>
+              </div>
+            </div>
+
+            <div class="chart-panel">
+              <canvas id="statusChart" width="160" height="160" aria-hidden="true"></canvas>
+              <div class="legend small muted">Status distribution</div>
+            </div>
+          </div>
+
+          <div id="cardsContainer" class="cards" aria-live="polite"></div>
+          <div id="emptyState" class="empty" hidden>
+            <p>No complaints yet — click <strong>+ New</strong> to submit one.</p>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- modal -->
+    <div id="modal" class="modal" aria-hidden="true" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close="true"></div>
+      <div class="modal-panel" role="document">
+        <header class="modal-header">
+          <div>
+            <h3 id="modalTitle">New complaint</h3>
+            <div id="modalSub" class="small muted">You'll receive a tracking ID after submission.</div>
+          </div>
+          <div>
+            <button id="modalClose" class="icon" aria-label="Close">✕</button>
+          </div>
+        </header>
+
+        <div class="modal-body">
+          <form id="modalForm">
+            <label>Title <input id="newTitle" required></label>
+
+            <label>Category
+              <select id="newCategory">
+                <option>Facility</option><option>Exam</option><option>Library</option><option>Other</option>
+              </select>
+            </label>
+
+            <label>Priority
+              <select id="newPriority"><option>Low</option><option>Medium</option><option>High</option></select>
+            </label>
+
+            <label>Description <textarea id="newDescription" rows="6" required></textarea></label>
+
+            <label>Attachment (image/pdf) <input id="newAttachment" type="file" accept="image/*,.pdf"></label>
+            <div id="attachmentPreview" class="attachmentPreview small muted" hidden></div>
+
+            <div class="ai-box">
+              <div><strong>AI helpers</strong> (client-side)</div>
+              <div class="small muted">Suggested category/priority, short summary & tags</div>
+              <div class="ai-suggest">
+                <div>Category: <span id="aiCategory">—</span></div>
+                <div>Priority: <span id="aiPriority">—</span></div>
+                <div>Summary: <span id="aiSummary">—</span></div>
+                <div>Tags: <span id="aiTags">—</span></div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn primary">Create & get ID</button>
+              <button type="button" data-close="true" class="btn ghost">Cancel</button>
+            </div>
+          </form>
+
+          <div id="viewArea" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- track bar -->
+    <div class="trackbar">
+      <input id="trackId" placeholder="Tracking ID (e.g. AGM-C-abc123)" />
+      <button id="trackBtn" class="btn primary">Track</button>
+      <div id="trackResult" class="trackResult small muted" hidden></div>
+    </div>
+
+    <div id="toast" class="toast" aria-live="assertive" style="display:none"></div>
+
+    <footer class="footer">
+      <div>© AGM College of Engineering & Technology — Complaint Hub (static)</div>
+      <div class="small muted">Local demo storing data in your browser. For multi-user, add a backend.</div>
+    </footer>
+  </div>
+
+  <script src="script.js" defer></script>
+  <script>
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.register('sw.js').catch(()=>{/* no-op */});
+    }
+  </script>
+</body>
+</html>
